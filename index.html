@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Private Duo</title>
+<style>
+*{box-sizing:border-box}
+body{
+margin:0;min-height:100vh;
+display:flex;align-items:center;justify-content:center;
+font-family:Arial,sans-serif;
+background:#10151e;color:white;padding:20px;
+}
+.login{
+width:100%;max-width:380px;
+background:#1b2533;padding:32px;
+border:1px solid #344354;border-radius:20px;
+}
+.logo{text-align:center;font-size:42px}
+h1{text-align:center}
+.sub{text-align:center;color:#9aabbc}
+label{display:block;margin:16px 0 8px}
+input{
+width:100%;padding:14px;border-radius:10px;
+border:1px solid #435267;background:#101923;
+color:white;font-size:16px;
+}
+button{
+width:100%;padding:15px;margin-top:24px;
+background:linear-gradient(90deg,#1689d5,#19b68d);
+border:0;border-radius:10px;color:white;
+font-size:16px;font-weight:bold;
+}
+.note{text-align:center;color:#8192a5;font-size:12px}
+</style>
+</head>
+<body>
+<div class="login">
+<div class="logo">🔐</div>
+<h1>Private Duo</h1>
+<p class="sub">Your private space to connect.</p>
+<form id="loginForm">
+<label>Username</label>
+<input placeholder="Enter username" required>
+<label>Password</label>
+<input type="password" placeholder="Enter password" required>
+<button type="submit">LOGIN →</button>
+</form>
+<p class="note">PRIVATE DUO · TWO ACCOUNTS ONLY</p>
+</div>
+</body>
+</html>
