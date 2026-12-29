@@ -7,151 +7,116 @@
 <title>Private Duo</title>
 
 <style>
-* { box-sizing: border-box; }
-
-body {
-  margin: 0;
-  min-height: 100vh;
-  padding: 15px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: #10131c;
-  color: white;
-  font-family: Arial, sans-serif;
+*{box-sizing:border-box}
+body{
+  margin:0;min-height:100vh;padding:20px;
+  background:#10151e;color:white;
+  font-family:Arial,sans-serif;
 }
-
-.card {
-  width: 100%;
-  max-width: 500px;
-  padding: 24px;
-  background: #1c2230;
-  border-radius: 16px;
+.container{
+  max-width:650px;margin:40px auto;
+  background:#1b2533;padding:25px;
+  border:1px solid #344354;border-radius:18px;
 }
-
-h1 { text-align: center; }
-
-input, button {
-  width: 100%;
-  padding: 14px;
-  margin-top: 12px;
-  border: 0;
-  border-radius: 8px;
-  font-size: 16px;
+h1{text-align:center}
+.sub{text-align:center;color:#9aabbc}
+label{display:block;margin:16px 0 8px}
+input{
+  width:100%;padding:14px;
+  border-radius:9px;border:1px solid #435267;
+  background:#101923;color:white;font-size:16px;
 }
-
-input {
-  background: #30394b;
-  color: white;
+button{
+  padding:13px;border:0;border-radius:9px;
+  background:#1689d5;color:white;
+  font-size:15px;font-weight:bold;cursor:pointer;
 }
-
-button {
-  background: #6c63ff;
-  color: white;
-  font-weight: bold;
-  cursor: pointer;
+.primary{width:100%;margin-top:20px}
+#loginScreen{max-width:400px;margin:70px auto}
+#chatScreen{display:none}
+#messages{
+  height:380px;overflow-y:auto;
+  background:#101923;border-radius:10px;
+  padding:14px;margin:20px 0;
 }
-
-button:disabled { opacity: 0.5; }
-
-#chat { display: none; }
-
-#messages {
-  height: 55vh;
-  min-height: 250px;
-  max-height: 500px;
-  overflow-y: auto;
-  padding: 12px;
-  background: #141a26;
-  border-radius: 10px;
-  margin: 15px 0;
+.message{
+  background:#26384b;padding:11px;
+  border-radius:9px;margin:10px 0;
+  overflow-wrap:anywhere;
 }
-
-.message {
-  padding: 12px;
-  margin: 8px 0;
-  background: #30394b;
-  border-radius: 10px;
-  overflow-wrap: anywhere;
-}
-
-.mine { background: #454078; }
-
-small {
-  display: block;
-  margin-top: 6px;
-  color: #c4c4d0;
-}
-
-#status {
-  min-height: 25px;
-  overflow-wrap: anywhere;
-  color: #d6d6e0;
-}
+.message small{color:#a8bfd2}
+#status{color:#ffb86b;text-align:center;overflow-wrap:anywhere}
+#chatForm{display:flex;gap:8px}
+#chatForm input{flex:1;min-width:0}
+#chatForm button{min-width:75px}
+.top{display:flex;justify-content:space-between;align-items:center}
+.top button{background:#a33d4b}
 </style>
 </head>
 
 <body>
 
-<div class="card">
-
-<section id="login">
-  <h1>PRIVATE DUO</h1>
-  <p style="text-align:center">Your private chat space</p>
+<div class="container" id="loginScreen">
+  <h1>🔐 Private Duo</h1>
+  <p class="sub">Your private space to connect.</p>
 
   <form id="loginForm">
-    <input id="username" placeholder="Username" required>
+    <label for="username">Username</label>
+    <input id="username" placeholder="Allan or Allar"
+      autocomplete="username" required>
+
+    <label for="password">Password</label>
     <input id="password" type="password"
-      placeholder="Password" required>
-    <button id="loginButton" type="submit">LOGIN</button>
+      autocomplete="current-password" required>
+
+    <button class="primary" id="loginButton" type="submit">
+      LOGIN →
+    </button>
   </form>
-</section>
 
-<section id="chat">
-  <h1>PRIVATE DUO</h1>
-  <p id="welcome"></p>
+  <p id="status">Connecting to Private Duo...</p>
+</div>
 
+<div class="container" id="chatScreen">
+  <div class="top">
+    <h2>Private Duo 💬</h2>
+    <button id="logoutButton">LOGOUT</button>
+  </div>
+
+  <p id="welcome" class="sub"></p>
   <div id="messages"></div>
 
-  <form id="messageForm">
-    <input id="messageInput"
-      placeholder="Write a message..."
+  <form id="chatForm">
+    <input id="messageInput" placeholder="Write a message..."
       maxlength="2000" required>
-    <button id="sendButton" type="submit">SEND</button>
+    <button type="submit" id="sendButton">SEND</button>
   </form>
 
-  <button id="logoutButton" type="button">LOG OUT</button>
-</section>
-
-<p id="status">Starting Private Duo...</p>
-
+  <p id="chatStatus"></p>
 </div>
 
 <script type="module">
-
-import {
-  initializeApp,
-  getApps,
-  getApp
-} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+import { initializeApp } from
+"https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
 
 import {
   getAuth,
   signInWithEmailAndPassword,
   onAuthStateChanged,
   signOut
-} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+} from
+"https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
 
 import {
   getFirestore,
   collection,
+  addDoc,
+  onSnapshot,
   query,
   orderBy,
-  onSnapshot,
-  addDoc,
   serverTimestamp
-} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
-
+} from
+"https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyA11VivuTSdxJgKO4-vc1kLf0xzbSoStD4",
@@ -159,17 +124,9 @@ const firebaseConfig = {
   projectId: "private-duo-3648f",
   storageBucket: "private-duo-3648f.firebasestorage.app",
   messagingSenderId: "738403288119",
-  appId: "1:738403288119:web:e56197ca1ef577ef53abb2"
+  appId: "1:738403288119:web:e56197ca1ef577ef53abb2",
+  measurementId: "G-SLSBJBCVJV"
 };
-
-
-const app = getApps().length
-  ? getApp()
-  : initializeApp(firebaseConfig);
-
-const auth = getAuth(app);
-const db = getFirestore(app);
-
 
 const accounts = {
   allan: {
@@ -177,7 +134,6 @@ const accounts = {
     name: "Allan",
     uid: "iCedtICFaTMHDMjkXlD3Xfaps9O2"
   },
-
   allar: {
     email: "allar@example.com",
     name: "Allar",
@@ -185,45 +141,78 @@ const accounts = {
   }
 };
 
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
 
-const loginSection = document.getElementById("login");
-const chatSection = document.getElementById("chat");
+const loginScreen = document.getElementById("loginScreen");
+const chatScreen = document.getElementById("chatScreen");
+const loginForm = document.getElementById("loginForm");
+const usernameInput = document.getElementById("username");
+const passwordInput = document.getElementById("password");
 const status = document.getElementById("status");
-const messagesBox = document.getElementById("messages");
+const messages = document.getElementById("messages");
+const welcome = document.getElementById("welcome");
+const chatStatus = document.getElementById("chatStatus");
 
-let unsubscribeMessages = null;
+let stopMessages = null;
+let currentAccount = null;
 
-
-function showError(prefix, error) {
-  console.error(prefix, error);
-  status.textContent =
-    prefix + ": " + (error.code || error.message || "Unknown error");
+function showLogin(message = "Please log in.") {
+  loginScreen.style.display = "block";
+  chatScreen.style.display = "none";
+  status.textContent = message;
 }
 
+function showChat(account) {
+  currentAccount = account;
+  loginScreen.style.display = "none";
+  chatScreen.style.display = "block";
+  welcome.textContent = "Logged in as " + account.name;
+}
+
+function readableError(error) {
+  const errors = {
+    "auth/invalid-credential":
+      "Incorrect username or password.",
+    "auth/wrong-password":
+      "Incorrect password.",
+    "auth/user-not-found":
+      "Account not found.",
+    "auth/invalid-email":
+      "Invalid account email.",
+    "auth/too-many-requests":
+      "Too many attempts. Try again later.",
+    "auth/network-request-failed":
+      "Internet connection problem.",
+    "auth/unauthorized-domain":
+      "Website domain is not authorized in Firebase.",
+    "auth/operation-not-allowed":
+      "Email and password login is not enabled."
+  };
+
+  return errors[error.code] ||
+    "Login error: " + error.code + " — " + error.message;
+}
 
 // LOGIN
-
-document.getElementById("loginForm")
-.addEventListener("submit", async (event) => {
-
+loginForm.addEventListener("submit", async (event) => {
   event.preventDefault();
 
-  const username = document.getElementById("username")
-    .value.trim().toLowerCase();
-
-  const password = document.getElementById("password").value;
+  const username = usernameInput.value.trim().toLowerCase();
+  const password = passwordInput.value;
 
   const account = accounts[username];
 
   if (!account) {
-    status.textContent = "Username not found.";
+    status.textContent = "Username must be Allan or Allar.";
     return;
   }
 
   const button = document.getElementById("loginButton");
-
   button.disabled = true;
-  status.textContent = "Logging in...";
+  button.textContent = "LOGGING IN...";
+  status.textContent = "Checking your account...";
 
   try {
     await signInWithEmailAndPassword(
@@ -231,34 +220,24 @@ document.getElementById("loginForm")
       account.email,
       password
     );
-
-    status.textContent = "Login successful.";
-
   } catch (error) {
-    showError("LOGIN ERROR", error);
-
+    status.textContent = readableError(error);
   } finally {
     button.disabled = false;
+    button.textContent = "LOGIN →";
   }
 });
 
-
 // AUTHENTICATION CHECK
-
 onAuthStateChanged(auth, (user) => {
+  if (stopMessages) {
+    stopMessages();
+    stopMessages = null;
+  }
 
   if (!user) {
-
-    if (unsubscribeMessages) {
-      unsubscribeMessages();
-      unsubscribeMessages = null;
-    }
-
-    loginSection.style.display = "block";
-    chatSection.style.display = "none";
-    messagesBox.replaceChildren();
-
-    status.textContent = "Please log in.";
+    currentAccount = null;
+    showLogin();
     return;
   }
 
@@ -267,152 +246,96 @@ onAuthStateChanged(auth, (user) => {
   );
 
   if (!account) {
-    status.textContent = "Unauthorized account.";
+    showLogin("This account is not authorized.");
     signOut(auth);
     return;
   }
 
-  loginSection.style.display = "none";
-  chatSection.style.display = "block";
-
-  document.getElementById("welcome").textContent =
-    "Welcome, " + account.name;
-
-  status.textContent = "Connecting to chat...";
-
-  startMessages(user);
-
+  showChat(account);
+  loadMessages();
 });
 
-
-// REAL-TIME MESSAGES
-
-function startMessages(user) {
-
-  if (unsubscribeMessages) {
-    unsubscribeMessages();
-  }
-
-  const messagesQuery = query(
+// LOAD MESSAGES
+function loadMessages() {
+  const messageQuery = query(
     collection(db, "messages"),
     orderBy("createdAt", "asc")
   );
 
-  unsubscribeMessages = onSnapshot(
-    messagesQuery,
-
+  stopMessages = onSnapshot(
+    messageQuery,
     (snapshot) => {
-
-      messagesBox.replaceChildren();
+      messages.replaceChildren();
 
       snapshot.forEach((document) => {
-
         const data = document.data();
 
         const item = document.createElement("div");
-
-        item.className = "message" +
-          (data.senderUid === user.uid ? " mine" : "");
+        item.className = "message";
 
         const sender = document.createElement("strong");
+        sender.textContent =
+          data.senderUid === accounts.allan.uid ? "Allan" :
+          data.senderUid === accounts.allar.uid ? "Allar" :
+          (data.sender || "Unknown");
 
-        const senderAccount = Object.values(accounts).find(
-          account => account.uid === data.senderUid
-        );
+        const text = document.createElement("div");
+        text.textContent = data.text || "";
 
-        sender.textContent = senderAccount
-          ? senderAccount.name
-          : "Unknown";
-
-        const content = document.createElement("div");
-        content.textContent = data.text || "";
-
-        const time = document.createElement("small");
-
-        time.textContent = data.createdAt?.toDate
-          ? data.createdAt.toDate().toLocaleString()
-          : "Earlier message";
-
-        item.append(sender, content, time);
-
-        messagesBox.appendChild(item);
-
+        item.append(sender, text);
+        messages.appendChild(item);
       });
 
-      messagesBox.scrollTop = messagesBox.scrollHeight;
-
-      status.textContent = "Chat connected.";
-
+      messages.scrollTop = messages.scrollHeight;
+      chatStatus.textContent = "";
     },
-
     (error) => {
-      showError("CHAT ERROR", error);
+      chatStatus.textContent =
+        "Message loading error: " + error.message;
     }
   );
 }
 
-
 // SEND MESSAGE
+document.getElementById("chatForm").addEventListener(
+  "submit", async (event) => {
+    event.preventDefault();
 
-document.getElementById("messageForm")
-.addEventListener("submit", async (event) => {
+    const input = document.getElementById("messageInput");
+    const sendButton = document.getElementById("sendButton");
+    const text = input.value.trim();
 
-  event.preventDefault();
+    if (!text || !auth.currentUser || !currentAccount) return;
 
-  const user = auth.currentUser;
+    sendButton.disabled = true;
+    chatStatus.textContent = "Sending...";
 
-  const input = document.getElementById("messageInput");
-  const button = document.getElementById("sendButton");
+    try {
+      await addDoc(collection(db, "messages"), {
+        text: text,
+        senderUid: auth.currentUser.uid,
+        createdAt: serverTimestamp()
+      });
 
-  const message = input.value.trim();
-
-  if (!user || !message) return;
-
-  button.disabled = true;
-
-  try {
-
-    await addDoc(collection(db, "messages"), {
-      text: message,
-      senderUid: user.uid,
-      createdAt: serverTimestamp()
-    });
-
-    input.value = "";
-    status.textContent = "Message sent.";
-
-  } catch (error) {
-
-    showError("SEND ERROR", error);
-
-  } finally {
-
-    button.disabled = false;
-
+      input.value = "";
+      chatStatus.textContent = "";
+    } catch (error) {
+      chatStatus.textContent =
+        "Sending failed: " + error.message;
+    } finally {
+      sendButton.disabled = false;
+    }
   }
-
-});
-
+);
 
 // LOGOUT
-
-document.getElementById("logoutButton")
-.addEventListener("click", async () => {
-
-  try {
-
+document.getElementById("logoutButton").addEventListener(
+  "click", async () => {
     await signOut(auth);
-
-  } catch (error) {
-
-    showError("LOGOUT ERROR", error);
-
   }
-
-});
+);
 
 </script>
-
 </body>
 </html>
 
