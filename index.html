@@ -256,10 +256,54 @@ onAuthStateChanged(auth, (user) => {
 });
 
 // LOAD MESSAGES
+
 function loadMessages() {
-  const messageQuery = query(
-    collection(db, "messages"),
-    orderBy("createdAt", "asc")
+  chatStatus.textContent = "Loading messages...";
+
+  const messageQuery = collection(db, "messages");
+
+  stopMessages = onSnapshot(
+    messageQuery,
+    (snapshot) => {
+      messages.replaceChildren();
+
+      const docs = snapshot.docs.sort((a, b) => {
+        const timeA = a.data().createdAt?.toMillis?.() || 0;
+        const timeB = b.data().createdAt?.toMillis?.() || 0;
+        return timeA - timeB;
+      });
+
+      docs.forEach((document) => {
+        const data = document.data();
+
+        const item = document.createElement("div");
+        item.className = "message";
+
+        const sender = document.createElement("strong");
+        sender.textContent =
+          data.senderUid === accounts.allan.uid ? "Allan" :
+          data.senderUid === accounts.allar.uid ? "Allar" :
+          "Unknown";
+
+        const text = document.createElement("div");
+        text.textContent = data.text || "";
+
+        item.append(sender, text);
+        messages.appendChild(item);
+      });
+
+      chatStatus.textContent =
+        "Messages loaded: " + snapshot.size;
+
+      messages.scrollTop = messages.scrollHeight;
+    },
+    (error) => {
+      chatStatus.textContent =
+        "READ ERROR: " + error.code + " — " + error.message;
+    }
+  );
+}
+
   );
 
   stopMessages = onSnapshot(
