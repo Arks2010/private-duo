@@ -3,47 +3,81 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Private Duo</title>
 <style>
 *{box-sizing:border-box}
 body{
- margin:0;min-height:100vh;display:grid;place-items:center;
- background:#10131c;color:white;font-family:Arial,sans-serif
+ margin:0;background:#10131c;color:white;
+ font-family:Arial,sans-serif;min-height:100vh;
+ display:flex;justify-content:center;align-items:center;
+ padding:15px
 }
 .card{
- width:min(90%,360px);padding:32px;background:#1c2230;
- border-radius:18px;text-align:center
+ width:100%;max-width:500px;background:#1c2230;
+ border-radius:16px;padding:24px
 }
-h1{margin-top:0}
+h1{text-align:center}
 input,button{
- width:100%;padding:14px;margin-top:14px;
+ width:100%;padding:13px;margin-top:12px;
  border:0;border-radius:8px;font-size:16px
 }
 input{background:#30394b;color:white}
 button{background:#6c63ff;color:white;font-weight:bold}
 button:disabled{opacity:.6}
-#message{min-height:24px;margin-top:16px}
+#chat{display:none}
+#messages{
+ height:55vh;min-height:250px;max-height:500px;
+ overflow-y:auto;background:#141a26;
+ padding:12px;border-radius:10px;margin:15px 0
+}
+.message{
+ background:#30394b;padding:10px;margin:8px 0;
+ border-radius:10px;overflow-wrap:anywhere
+}
+.mine{background:#454078}
+small{display:block;color:#c4c4d0;margin-top:5px}
+#status{min-height:22px;color:#d6d6e0}
 </style>
 </head>
 <body>
+
 <div class="card">
-<h1>PRIVATE DUO</h1>
-<p>Sign in to your private space</p>
-<form id="loginForm">
-<input id="username" placeholder="Username" required>
-<input id="password" type="password" placeholder="Password" required>
-<button id="loginButton" type="submit">LOGIN</button>
-</form>
-<p id="message"></p>
+ <section id="login">
+  <h1>PRIVATE DUO</h1>
+  <p style="text-align:center">Sign in to your private space</p>
+  <form id="loginForm">
+   <input id="username" placeholder="Username" required>
+   <input id="password" type="password" placeholder="Password" required>
+   <button id="loginButton">LOGIN</button>
+  </form>
+ </section>
+
+ <section id="chat">
+  <h1>PRIVATE DUO</h1>
+  <p id="welcome"></p>
+  <div id="messages"></div>
+  <form id="messageForm">
+   <input id="messageInput" placeholder="Write a message..." maxlength="2000" required>
+   <button id="sendButton">SEND</button>
+  </form>
+  <button id="logoutButton">LOG OUT</button>
+ </section>
+ <p id="status"></p>
 </div>
 
 <script type="module">
-import {initializeApp, getApps, getApp}
+import {initializeApp,getApps,getApp}
 from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
 
-import {getAuth, signInWithEmailAndPassword}
-from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+import {
+ getAuth,signInWithEmailAndPassword,onAuthStateChanged,signOut
+} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+
+import {
+ getFirestore,collection,query,orderBy,onSnapshot,
+ addDoc,serverTimestamp
+} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 
 const firebaseConfig = {
  apiKey: "AIzaSyA11VivuTSdxJKO4-vc1kLf0xzbSoStD4",
@@ -56,43 +90,150 @@ const firebaseConfig = {
 
 const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
 const auth = getAuth(app);
-
-const form = document.getElementById("loginForm");
-const message = document.getElementById("message");
-const button = document.getElementById("loginButton");
+const db = getFirestore(app);
 
 const accounts = {
- allan: "allan@example.com",
- allar: "allar@example.com"
+ allan: {email:"allan@example.com",name:"Allan"},
+ allar: {email:"allar@example.com",name:"Allar"}
 };
 
-form.addEventListener("submit", async (event) => {
- event.preventDefault();
+const loginSection = document.getElementById("login");
+const chatSection = document.getElementById("chat");
+const status = document.getElementById("status");
+const messagesBox = document.getElementById("messages");
 
- const username = document.getElementById("username")
-   .value.trim().toLowerCase();
- const password = document.getElementById("password").value;
+let unsubscribeMessages = null;
 
- if (!accounts[username]) {
-   message.textContent = "Unknown username.";
-   return;
+document.getElementById("loginForm").addEventListener("submit",async e=>{
+ e.preventDefault();
+
+ const username=document.getElementById("username").value.trim().toLowerCase();
+ const password=document.getElementById("password").value;
+ const account=accounts[username];
+
+ if(!account){
+  status.textContent="Unknown username.";
+  return;
  }
 
- button.disabled = true;
- message.textContent = "Logging in...";
+ const button=document.getElementById("loginButton");
+ button.disabled=true;
+ status.textContent="Logging in...";
 
- try {
-   await signInWithEmailAndPassword(auth, accounts[username], password);
-   message.textContent = "Login successful!";
- } catch (error) {
-   message.textContent = "Login failed: " + error.code;
-   console.error(error);
- } finally {
-   button.disabled = false;
+ try{
+  await signInWithEmailAndPassword(auth,account.email,password);
+ }catch(error){
+  status.textContent="Login failed: "+error.code;
+ }finally{
+  button.disabled=false;
+ }
+});
+
+onAuthStateChanged(auth,user=>{
+ if(user){
+  const account=Object.values(accounts).find(
+   item=>item.email && user.email===item.email
+  );
+
+  if(!account){
+   status.textContent="This account is not allowed.";
+   signOut(auth);
+   return;
+  }
+
+  loginSection.style.display="none";
+  chatSection.style.display="block";
+  document.getElementById("welcome").textContent="Welcome, "+account.name;
+  status.textContent="Connected.";
+  startMessages(user);
+ }else{
+  if(unsubscribeMessages){
+   unsubscribeMessages();
+   unsubscribeMessages=null;
+  }
+  loginSection.style.display="block";
+  chatSection.style.display="none";
+  messagesBox.replaceChildren();
+ }
+});
+
+function startMessages(user){
+ if(unsubscribeMessages) unsubscribeMessages();
+
+ const q=query(
+  collection(db,"messages"),
+  orderBy("createdAt","asc")
+ );
+
+ unsubscribeMessages=onSnapshot(q,snapshot=>{
+  messagesBox.replaceChildren();
+
+  snapshot.forEach(doc=>{
+   const data=doc.data();
+   const item=document.createElement("div");
+   item.className="message"+(data.senderUid===user.uid?" mine":"");
+
+   const sender=document.createElement("strong");
+   sender.textContent=data.senderUid===
+    "iCedtICFaTMHDMjkXlD3Xfaps9O2"?"Allan":
+    data.senderUid==="in4iomWfFKSxvgBY5s78bbfnIiA3"?"Allar":"Unknown";
+
+   const content=document.createElement("div");
+   content.textContent=data.text || "";
+
+   const time=document.createElement("small");
+   time.textContent=data.createdAt?.toDate
+    ? data.createdAt.toDate().toLocaleString()
+    : "Earlier message";
+
+   item.append(sender,content,time);
+   messagesBox.appendChild(item);
+  });
+
+  messagesBox.scrollTop=messagesBox.scrollHeight;
+ },error=>{
+  status.textContent="Chat error: "+error.code;
+ });
+}
+
+document.getElementById("messageForm").addEventListener("submit",async e=>{
+ e.preventDefault();
+
+ const user=auth.currentUser;
+ const input=document.getElementById("messageInput");
+ const button=document.getElementById("sendButton");
+ const message=input.value.trim();
+
+ if(!user || !message) return;
+
+ button.disabled=true;
+
+ try{
+  await addDoc(collection(db,"messages"),{
+   text:message,
+   senderUid:user.uid,
+   createdAt:serverTimestamp()
+  });
+  input.value="";
+  status.textContent="Message sent.";
+ }catch(error){
+  status.textContent="Send failed: "+error.code;
+ }finally{
+  button.disabled=false;
+ }
+});
+
+document.getElementById("logoutButton").addEventListener("click",async()=>{
+ try{
+  await signOut(auth);
+  status.textContent="Logged out.";
+ }catch(error){
+  status.textContent="Logout failed.";
  }
 });
 </script>
 </body>
 </html>
+
 
 
