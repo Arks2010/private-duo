@@ -227,7 +227,7 @@ document.getElementById("logoutButton").addEventListener("click",async()=>{
   await signOut(auth);
   status.textContent="Logged out.";
  }catch(error){
-  status.textContent="Login failed: "+error.code+" - "+error.message;
+  status.textContent = "LOGIN ERROR: " + error.code + " | " + error.message;
  }
 });
 </script>
