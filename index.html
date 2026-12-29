@@ -3,132 +3,96 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Private Duo</title>
 <style>
 *{box-sizing:border-box}
 body{
- margin:0;min-height:100vh;display:flex;
- align-items:center;justify-content:center;
- background:#10151e;color:white;
- font-family:Arial,sans-serif;padding:20px
+ margin:0;min-height:100vh;display:grid;place-items:center;
+ background:#10131c;color:white;font-family:Arial,sans-serif
 }
-.login{
- width:100%;max-width:380px;background:#1b2533;
- padding:32px;border:1px solid #344354;
- border-radius:20px
+.card{
+ width:min(90%,360px);padding:32px;background:#1c2230;
+ border-radius:18px;text-align:center
 }
-.logo{text-align:center;font-size:42px}
-h1{text-align:center}
-.sub{text-align:center;color:#9aabbc}
-label{display:block;margin:16px 0 8px}
-input{
- width:100%;padding:14px;border-radius:10px;
- border:1px solid #435267;background:#101923;
- color:white;font-size:16px
+h1{margin-top:0}
+input,button{
+ width:100%;padding:14px;margin-top:14px;
+ border:0;border-radius:8px;font-size:16px
 }
-button{
- width:100%;padding:15px;margin-top:24px;
- background:linear-gradient(90deg,#1689d5,#19b68d);
- border:0;border-radius:10px;color:white;
- font-size:16px;font-weight:bold
-}
+input{background:#30394b;color:white}
+button{background:#6c63ff;color:white;font-weight:bold}
 button:disabled{opacity:.6}
-#message{text-align:center;color:#b9d5e8;overflow-wrap:anywhere}
-.note{text-align:center;color:#8192a5;font-size:12px}
+#message{min-height:24px;margin-top:16px}
 </style>
 </head>
 <body>
-
-<div class="login">
- <div class="logo">🔐</div>
- <h1>Private Duo</h1>
- <p class="sub">Your private space to connect.</p>
-
- <form id="loginForm">
-  <label for="username">Username</label>
-  <input id="username" placeholder="Allan or Allar"
-  autocomplete="username" required>
-
-  <label for="password">Password</label>
-  <input id="password" type="password"
-  placeholder="Enter password"
-  autocomplete="current-password" required>
-
-  <button id="loginButton" type="submit">LOGIN →</button>
- </form>
-
- <p id="message" role="status">Ready to connect.</p>
- <p class="note">PRIVATE DUO · TWO ACCOUNTS ONLY</p>
+<div class="card">
+<h1>PRIVATE DUO</h1>
+<p>Sign in to your private space</p>
+<form id="loginForm">
+<input id="username" placeholder="Username" required>
+<input id="password" type="password" placeholder="Password" required>
+<button id="loginButton" type="submit">LOGIN</button>
+</form>
+<p id="message"></p>
 </div>
 
-<script>
+<script type="module">
+import {initializeApp, getApps, getApp}
+from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+
+import {getAuth, signInWithEmailAndPassword}
+from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+
+const firebaseConfig = {
+ apiKey: "AIzaSyA11VivuTSdxJKO4-vc1kLf0xzbSoStD4",
+ authDomain: "private-duo-3648f.firebaseapp.com",
+ projectId: "private-duo-3648f",
+ storageBucket: "private-duo-3648f.firebasestorage.app",
+ messagingSenderId: "738403288119",
+ appId: "1:738403288119:web:e56197ca1ef577ef53abb2"
+};
+
+const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
+const auth = getAuth(app);
+
 const form = document.getElementById("loginForm");
 const message = document.getElementById("message");
 const button = document.getElementById("loginButton");
 
 const accounts = {
-  allan: "allan@example.com",
-  allar: "allar@example.com"
+ allan: "allan@example.com",
+ allar: "allar@example.com"
 };
 
-form.addEventListener("submit", async function(event) {
-  event.preventDefault();
+form.addEventListener("submit", async (event) => {
+ event.preventDefault();
 
-  const username = document.getElementById("username")
-    .value.trim().toLowerCase();
+ const username = document.getElementById("username")
+   .value.trim().toLowerCase();
+ const password = document.getElementById("password").value;
 
-  const password = document.getElementById("password").value;
-  const email = accounts[username];
+ if (!accounts[username]) {
+   message.textContent = "Unknown username.";
+   return;
+ }
 
-  if (!email) {
-    message.textContent = "Username not recognized.";
-    return;
-  }
+ button.disabled = true;
+ message.textContent = "Logging in...";
 
-  button.disabled = true;
-  message.textContent = "Connecting to Firebase...";
-
-  try {
-    const appSDK = await import(
-      "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js"
-    );
-
-    const authSDK = await import(
-      "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js"
-    );
-
-    const firebaseConfig = {
-      apiKey: "AIzaSyA11VivuTSdxJgKO4-vc1kLf0xzbSoStD4",
-      authDomain: "private-duo-3648f.firebaseapp.com",
-      projectId: "private-duo-3648f",
-      storageBucket: "private-duo-3648f.firebasestorage.app",
-      messagingSenderId: "738403288119",
-      appId: "1:738403288119:web:e56197ca1ef577ef53abb2"
-    };
-
-    const app = appSDK.initializeApp(firebaseConfig);
-    const auth = authSDK.getAuth(app);
-
-    await authSDK.signInWithEmailAndPassword(
-      auth, email, password
-    );
-
-    message.textContent = "Login successful! Welcome " +
-      (username === "allan" ? "Allan" : "Allar") + ".";
-
-    form.style.display = "none";
-
-  } catch (error) {
-    console.error(error);
-    message.textContent =
-      "Login error: " + (error.code || error.message);
-  } finally {
-    button.disabled = false;
-  }
+ try {
+   await signInWithEmailAndPassword(auth, accounts[username], password);
+   message.textContent = "Login successful!";
+ } catch (error) {
+   message.textContent = "Login failed: " + error.code;
+   console.error(error);
+ } finally {
+   button.disabled = false;
+ }
 });
 </script>
-
 </body>
 </html>
+
 
